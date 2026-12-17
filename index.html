@@ -909,11 +909,8 @@
                 ? 'A kép egy szótárfüzet, szószedet vagy idegen nyelvű szöveg. Készíts szópárokat (front: az idegen szó vagy kifejezés, back: a magyar jelentése, example: egy rövid, természetes példamondat az adott nyelven).'
                 : 'A kép egy tananyag, jegyzet vagy tankönyv oldala. Készíts belőle tanulókártyákat fogalmakkal és kérdés-válasz párokkal (front: kérdés vagy fogalom magyarul, back: tömör, pontos válasz/definíció magyarul, example: opcionális rövid példa vagy megjegyzés).';
 
-            const userPrompt = `const userPrompt = `Elemezd ezt a képet és hozz létre belőle kiváló minőségű, pontos tanulókártyákat (flashcardokat).
+            const userPrompt = `Elemezd ezt a képet és hozz létre belőle kiváló minőségű, pontos tanulókártyákat (flashcardokat).
 FONTOS: A képen látható ÖSSZES szót, kifejezést és szópárt szedd ki kivétel nélkül! Ne válogass és ne hagyj ki egyet se a lista végéről. Haladj szigorúan sorban fentről lefelé (és oszlopról oszlopra).
-${modeInstruction}
-${extraPrompt ? `Felhasználói extra utasítás: ${extraPrompt}` : ''}
-Add vissza kizárólag a strukturált JSON tömböt.`;
 ${modeInstruction}
 ${extraPrompt ? `Felhasználói extra utasítás: ${extraPrompt}` : ''}
 Add vissza kizárólag a strukturált JSON tömböt.`;
