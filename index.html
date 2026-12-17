@@ -1,441 +1,1252 @@
 <!DOCTYPE html>
-<html lang="hu" data-theme="dark">
+<html lang="hu" class="dark">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Angol Szavak" />
-  <title>Angol Szavak — Saját Flashcard App</title>
-  <style>
-    :root {
-      --bg: #0f172a;
-      --header-bg: rgba(15, 23, 42, 0.92);
-      --card: #1e293b;
-      --card-hover: #334155;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --primary: #3b82f6;
-      --primary-hover: #2563eb;
-      --success: #10b981;
-      --warning: #f59e0b;
-      --danger: #ef4444;
-      --border: #334155;
-      --radius: 16px;
-      --safe-bottom: env(safe-area-inset-bottom, 0px);
-    }
-    [data-theme="light"] {
-      --bg: #f1f5f9;
-      --header-bg: rgba(241, 245, 249, 0.92);
-      --card: #ffffff;
-      --card-hover: #e2e8f0;
-      --text: #0f172a;
-      --muted: #64748b;
-      --border: #cbd5e1;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      min-height: 100vh;
-      padding-bottom: calc(84px + var(--safe-bottom));
-      overflow-x: hidden;
-      transition: background 0.2s, color 0.2s;
-    }
-    header {
-      padding: 14px 16px 12px;
-      background: var(--header-bg);
-      backdrop-filter: blur(12px);
-      position: sticky;
-      top: 0;
-      z-index: 20;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-    }
-    .header-left { display: flex; flex-direction: column; gap: 2px; }
-    header h1 { font-size: 1.15rem; font-weight: 700; line-height: 1.2; }
-    .streak-badge {
-      font-size: 0.72rem;
-      color: var(--warning);
-      font-weight: 700;
-    }
-    .header-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .icon-btn {
-      background: var(--card);
-      color: var(--text);
-      border: 1px solid var(--border);
-      padding: 8px 11px;
-      border-radius: 12px;
-      font-size: 0.9rem;
-      font-weight: 600;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      cursor: pointer;
-    }
-    .icon-btn:active { transform: scale(0.95); }
-    .key-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--danger);
-      display: inline-block;
-    }
-    .key-dot.ok { background: var(--success); }
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fotó → Flashcard AI | Tanulókártya Generátor</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            400: '#818cf8',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            900: '#312e81',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        /* 3D Flashcard Flip Animation Styles */
+        .perspective-1000 {
+            perspective: 1000px;
+        }
+        .transform-style-3d {
+            transform-style: preserve-3d;
+            transition: transform 0.55s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+        .backface-hidden {
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
+        .rotate-y-180 {
+            transform: rotateY(180deg);
+        }
+        .is-flipped {
+            transform: rotateY(180deg);
+        }
 
-    main { max-width: 600px; margin: 0 auto; padding: 16px; }
-    .tab-panel { display: none; animation: fadeIn 0.2s ease; }
-    .tab-panel.active { display: block; }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+        /* Custom subtle scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(99, 102, 241, 0.3);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(99, 102, 241, 0.5);
+        }
 
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 16px;
-      margin-bottom: 16px;
-    }
-    .card h2 { font-size: 1.05rem; margin-bottom: 12px; }
-    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 6px; font-weight: 500; }
-    input, select, textarea {
-      width: 100%;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 12px;
-      border-radius: 12px;
-      font-size: 1rem;
-      margin-bottom: 12px;
-      outline: none;
-    }
-    input:focus, select:focus, textarea:focus { border-color: var(--primary); }
-    button {
-      background: var(--primary);
-      color: white;
-      border: none;
-      padding: 12px 16px;
-      border-radius: 12px;
-      font-size: 0.95rem;
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      transition: transform 0.1s, opacity 0.15s;
-    }
-    button:active { transform: scale(0.97); }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
-    .btn-block { width: 100%; }
-    .btn-secondary { background: var(--card-hover); color: var(--text); }
-    .btn-success { background: var(--success); }
-    .btn-warning { background: var(--warning); color: #000; }
-    .btn-danger { background: var(--danger); }
-    .btn-sm { padding: 8px 12px; font-size: 0.85rem; }
-    .row { display: flex; gap: 10px; }
-    .row > * { flex: 1; }
-
-    /* Bottom Navigation */
-    nav.bottom-nav {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      background: var(--header-bg);
-      backdrop-filter: blur(16px);
-      border-top: 1px solid var(--border);
-      display: flex;
-      justify-content: space-around;
-      padding: 8px 6px calc(8px + var(--safe-bottom));
-      z-index: 30;
-    }
-    .nav-btn {
-      background: none;
-      color: var(--muted);
-      flex-direction: column;
-      gap: 3px;
-      padding: 6px 8px;
-      font-size: 0.72rem;
-      font-weight: 600;
-      flex: 1;
-      border-radius: 10px;
-    }
-    .nav-btn span.icon { font-size: 1.3rem; }
-    .nav-btn.active { color: var(--primary); background: rgba(59, 130, 246, 0.12); }
-
-    /* Settings Modal */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.65);
-      backdrop-filter: blur(4px);
-      z-index: 100;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-    }
-    .modal-backdrop.open { display: flex; }
-    .modal-box {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      width: 100%;
-      max-width: 460px;
-      max-height: 88vh;
-      overflow-y: auto;
-      padding: 20px;
-      box-shadow: 0 20px 40px rgba(0,0,0,0.4);
-    }
-    .modal-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 16px;
-      padding-bottom: 10px;
-      border-bottom: 1px solid var(--border);
-    }
-    .modal-header h2 { font-size: 1.15rem; margin: 0; }
-    .close-btn {
-      background: var(--bg);
-      color: var(--text);
-      border: 1px solid var(--border);
-      width: 34px;
-      height: 34px;
-      border-radius: 50%;
-      padding: 0;
-      font-size: 1.1rem;
-    }
-
-    /* Multi-image preview grid */
-    .preview-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      margin-top: 10px;
-      margin-bottom: 10px;
-    }
-    .preview-item {
-      position: relative;
-      aspect-ratio: 1 / 1;
-      border-radius: 10px;
-      overflow: hidden;
-      border: 1px solid var(--border);
-      background: var(--bg);
-    }
-    .preview-item img { width: 100%; height: 100%; object-fit: cover; }
-    .preview-remove {
-      position: absolute;
-      top: 4px;
-      right: 4px;
-      width: 24px;
-      height: 24px;
-      padding: 0;
-      border-radius: 50%;
-      background: rgba(239, 68, 68, 0.92);
-      color: #fff;
-      font-size: 0.85rem;
-      line-height: 1;
-    }
-    .status-msg {
-      margin-top: 10px;
-      font-size: 0.9rem;
-      padding: 10px 12px;
-      border-radius: 10px;
-      display: none;
-      line-height: 1.4;
-    }
-    .status-msg.ok { display: block; background: rgba(16,185,129,0.15); color: #10b981; border: 1px solid rgba(16,185,129,0.3); }
-    .status-msg.err { display: block; background: rgba(239,68,68,0.15); color: #ef4444; border: 1px solid rgba(239,68,68,0.3); }
-    .status-msg.info { display: block; background: rgba(59,130,246,0.15); color: #3b82f6; border: 1px solid rgba(59,130,246,0.3); }
-
-    /* 3D Flashcard */
-    .flashcard-scene { perspective: 1000px; margin: 16px 0; }
-    .flashcard {
-      width: 100%;
-      min-height: 260px;
-      position: relative;
-      transform-style: preserve-3d;
-      transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
-      cursor: pointer;
-    }
-    .flashcard.flipped { transform: rotateY(180deg); }
-    .card-face {
-      position: absolute;
-      inset: 0;
-      backface-visibility: hidden;
-      background: var(--card);
-      border: 2px solid var(--border);
-      border-radius: 20px;
-      padding: 24px;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      text-align: center;
-    }
-    .card-face.back { transform: rotateY(180deg); border-color: var(--primary); }
-    .word-big { font-size: 1.8rem; font-weight: 800; margin-bottom: 10px; word-break: break-word; }
-    .example-text { font-size: 0.95rem; color: var(--muted); font-style: italic; margin-top: 12px; line-height: 1.4; }
-    .deck-tag {
-      position: absolute;
-      top: 14px;
-      left: 16px;
-      font-size: 0.75rem;
-      color: var(--muted);
-      background: var(--bg);
-      padding: 4px 10px;
-      border-radius: 999px;
-    }
-    .speak-btn {
-      position: absolute;
-      top: 10px;
-      right: 12px;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 6px 10px;
-      border-radius: 999px;
-      font-size: 0.85rem;
-    }
-    .rating-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
-    .rating-row button { padding: 12px 4px; font-size: 0.8rem; flex-direction: column; gap: 2px; }
-
-    /* Quiz */
-    .quiz-sentence { font-size: 1.2rem; line-height: 1.6; text-align: center; margin: 16px 0; font-weight: 500; }
-    .blank {
-      display: inline-block;
-      min-width: 80px;
-      border-bottom: 2px dashed var(--primary);
-      color: var(--primary);
-      font-weight: 700;
-      padding: 0 6px;
-    }
-    .quiz-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
-    .quiz-opt {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 14px 10px;
-      border-radius: 12px;
-      font-weight: 600;
-      text-align: center;
-    }
-    .quiz-opt.correct { background: rgba(16,185,129,0.2); border-color: var(--success); color: var(--success); }
-    .quiz-opt.wrong { background: rgba(239,68,68,0.2); border-color: var(--danger); color: var(--danger); }
-
-    /* List items */
-    .word-item {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
-      margin-bottom: 10px;
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 10px;
-    }
-    .word-item strong { font-size: 1rem; color: var(--text); }
-    .word-item p { font-size: 0.85rem; color: var(--muted); margin-top: 3px; }
-    .muted { color: var(--muted); font-size: 0.85rem; }
-  </style>
+        /* Drag & Drop active highlight */
+        .dropzone-active {
+            border-color: #818cf8 !important;
+            background-color: rgba(99, 102, 241, 0.12) !important;
+            transform: scale(1.01);
+        }
+    </style>
 </head>
-<body>
+<body class="bg-slate-50 text-slate-900 dark:bg-[#0b0f19] dark:text-slate-100 min-h-screen transition-colors duration-300 flex flex-col">
 
-<header>
-  <div class="header-left">
-    <h1>📚 Angol Szavak</h1>
-    <div class="streak-badge" id="streakBadge">🔥 0 nap | Ma: 0</div>
-  </div>
-  <div class="header-actions">
-    <button type="button" class="icon-btn" id="themeToggleBtn" title="Téma váltása" onclick="toggleTheme()">☀️</button>
-    <button type="button" class="icon-btn" id="openSettingsBtn" onclick="openSettings()">
-      <span class="key-dot" id="keyStatusDot"></span>⚙️ Beállítás
-    </button>
-  </div>
-</header>
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none"></div>
 
-<main>
-  <!-- 1. FOTÓ / HOZZÁADÁS FÜL -->
-  <section id="tab-add" class="tab-panel active">
-    <div class="card">
-      <h2>📷 Szavak beolvasása több fotóról (AI)</h2>
-      <p class="muted" style="margin-bottom: 12px;">Válassz ki egyszerre több képet a galériából, vagy fotózz be több oldalt egymás után. Az AI mindegyikből kinyeri a szavakat.</p>
-      <label for="aiDeck">Pakli / Témakör neve</label>
-      <input type="text" id="aiDeck" placeholder="pl. Euroexam B2, 1. lecke" value="Általános" />
+    <!-- Header -->
+    <header class="sticky top-0 z-30 backdrop-blur-lg bg-white/80 dark:bg-[#0b0f19]/80 border-b border-slate-200 dark:border-slate-800/80">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+            <!-- Logo -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white shadow-lg shadow-indigo-500/25">
+                    <i class="fa-solid fa-layer-group text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg leading-tight tracking-tight">Fotó → Flashcard</h1>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">AI Tanulókártya Generátor</p>
+                </div>
+            </div>
 
-      <div class="row" style="margin-bottom: 10px;">
-        <button type="button" onclick="document.getElementById('cameraInput').click()">📸 Kamera (+1)</button>
-        <button type="button" class="btn-secondary" onclick="document.getElementById('galleryInput').click()">🖼️ Galéria (több kép)</button>
-      </div>
-      <input type="file" id="cameraInput" accept="image/*" capture="environment" style="display:none" />
-      <input type="file" id="galleryInput" accept="image/*" multiple style="display:none" />
+            <!-- Navigation Tabs -->
+            <nav class="flex items-center bg-slate-200/70 dark:bg-slate-800/80 p-1 rounded-xl">
+                <button data-tab="upload" class="tab-btn px-3 sm:px-4 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-2 bg-white dark:bg-slate-700 text-indigo-600 dark:text-white shadow-sm">
+                    <i class="fa-solid fa-camera"></i>
+                    <span class="hidden sm:inline">Feltöltés</span>
+                </button>
+                <button data-tab="deck" class="tab-btn px-3 sm:px-4 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-2 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
+                    <i class="fa-solid fa-cards-blank fa-clone"></i>
+                    <span class="hidden sm:inline">Pakli</span>
+                    <span id="deck-count-badge" class="ml-0.5 text-xs px-1.5 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 font-semibold">0</span>
+                </button>
+                <button data-tab="study" class="tab-btn px-3 sm:px-4 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-2 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
+                    <i class="fa-solid fa-graduation-cap"></i>
+                    <span class="hidden sm:inline">Tanulás</span>
+                </button>
+            </nav>
 
-      <div id="previewHeader" style="display:none; justify-content:space-between; align-items:center; margin-top:8px;">
-        <span class="muted" id="selectedCountText">Kiválasztott képek: 0</span>
-        <button type="button" class="btn-danger btn-sm" onclick="clearSelectedImages()">Összes törlése</button>
-      </div>
-      <div id="previewGrid" class="preview-grid"></div>
+            <!-- Right Controls: Theme Toggle + Settings Button -->
+            <div class="flex items-center gap-2">
+                <button id="theme-toggle" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors" title="Téma váltása">
+                    <i class="fa-solid fa-sun hidden dark:block text-amber-400"></i>
+                    <i class="fa-solid fa-moon block dark:hidden text-indigo-600"></i>
+                </button>
+                <button id="open-settings-btn" class="relative p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors flex items-center gap-1.5" title="AI Kulcs / Beállítások">
+                    <i class="fa-solid fa-gear"></i>
+                    <span class="hidden md:inline text-sm font-medium">Beállítás</span>
+                    <span id="api-status-dot" class="absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-white dark:ring-slate-900"></span>
+                </button>
+            </div>
+        </div>
+    </header>
 
-      <label for="aiHint" style="margin-top: 6px;">Extra kérés (opcionális)</label>
-      <input type="text" id="aiHint" placeholder="pl. Csak a kiemelt szavakat vedd ki" />
+    <!-- Main Content -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
 
-      <button id="processBtn" class="btn-block btn-success" disabled>✨ Kártyák generálása AI-val</button>
-      <div id="aiStatus" class="status-msg"></div>
+        <!-- ========================================== -->
+        <!-- TAB 1: UPLOAD & AI GENERATION              -->
+        <!-- ========================================== -->
+        <section id="tab-upload" class="space-y-6">
+            <div class="text-center max-w-2xl mx-auto mb-6">
+                <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 bg-clip-text text-transparent">
+                    Fotózz le bármit, tanuld meg pillanatok alatt
+                </h2>
+                <p class="mt-2 text-sm sm:text-base text-slate-600 dark:text-slate-400">
+                    Tölts fel egy fotót jegyzetről, tankönyvről vagy szótárfüzetről. A Gemini AI automatikusan Anki-kompatibilis tanulókártyákat készít belőle.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <!-- Left: Dropzone / Preview -->
+                <div class="lg:col-span-7 bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xl shadow-slate-200/50 dark:shadow-none">
+                    <!-- Drag & Drop Zone -->
+                    <div id="dropzone" class="relative border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-xl p-8 sm:p-10 text-center transition-all duration-200 cursor-pointer hover:border-indigo-400 dark:hover:border-indigo-500/70 bg-slate-50/70 dark:bg-slate-800/30">
+                        <input type="file" id="file-input" accept="image/png, image/jpeg, image/webp" class="hidden">
+                        <input type="file" id="camera-input" accept="image/*" capture="environment" class="hidden">
+
+                        <div id="dropzone-placeholder" class="space-y-4">
+                            <div class="w-16 h-16 mx-auto rounded-2xl bg-indigo-100 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-2xl">
+                                <i class="fa-solid fa-cloud-arrow-up"></i>
+                            </div>
+                            <div>
+                                <p class="font-semibold text-slate-800 dark:text-slate-200 text-base">
+                                    Húzd ide a képet, vagy kattints a tallózáshoz
+                                </p>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                                    Támogatott formátumok: PNG, JPG, WEBP
+                                </p>
+                            </div>
+                            <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+                                <button type="button" id="browse-btn" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition-colors shadow-md shadow-indigo-500/20 flex items-center gap-2">
+                                    <i class="fa-solid fa-folder-open"></i> Fájl kiválasztása
+                                </button>
+                                <button type="button" id="camera-btn" class="px-4 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-800 dark:text-slate-100 text-sm font-medium transition-colors flex items-center gap-2">
+                                    <i class="fa-solid fa-camera"></i> Fotó készítése
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Image Preview -->
+                        <div id="preview-container" class="hidden space-y-4">
+                            <div class="relative rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-900/50 max-h-[380px] flex items-center justify-center">
+                                <img id="image-preview" src="" alt="Feltöltött kép előnézete" class="max-h-[380px] w-auto object-contain rounded-lg">
+                            </div>
+                            <div class="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+                                <span id="file-info" class="truncate font-medium"></span>
+                                <div class="flex items-center gap-2 shrink-0">
+                                    <button type="button" id="change-image-btn" class="px-3 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-800 dark:text-slate-200 font-medium transition-colors">
+                                        <i class="fa-solid fa-rotate mr-1"></i> Csere
+                                    </button>
+                                    <button type="button" id="remove-image-btn" class="px-3 py-1.5 rounded-lg bg-rose-100 dark:bg-rose-500/20 hover:bg-rose-200 dark:hover:bg-rose-500/30 text-rose-600 dark:text-rose-400 font-medium transition-colors">
+                                        <i class="fa-solid fa-trash mr-1"></i> Törlés
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: Settings & Generate Button -->
+                <div class="lg:col-span-5 bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xl shadow-slate-200/50 dark:shadow-none space-y-5">
+                    <h3 class="font-bold text-base flex items-center gap-2">
+                        <i class="fa-solid fa-sliders text-indigo-500"></i> Beállítások
+                    </h3>
+
+                    <!-- Mode Selector -->
+                    <div class="space-y-2">
+                        <label class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                            Generálás módja
+                        </label>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <label class="cursor-pointer">
+                                <input type="radio" name="card-mode" value="vocab" checked class="peer sr-only">
+                                <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 peer-checked:border-indigo-500 peer-checked:bg-indigo-50 dark:peer-checked:bg-indigo-500/15 transition-all">
+                                    <div class="font-semibold text-sm flex items-center gap-2">
+                                        <i class="fa-solid fa-language text-indigo-500"></i> Szópárok
+                                    </div>
+                                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Idegen nyelv ↔ magyar + példamondat</p>
+                                </div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="card-mode" value="qa" class="peer sr-only">
+                                <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 peer-checked:border-purple-500 peer-checked:bg-purple-50 dark:peer-checked:bg-purple-500/15 transition-all">
+                                    <div class="font-semibold text-sm flex items-center gap-2">
+                                        <i class="fa-solid fa-circle-question text-purple-500"></i> Kérdés-Válasz
+                                    </div>
+                                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Fogalmak, definíciók tananyaghoz</p>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Extra Instructions -->
+                    <div class="space-y-2">
+                        <label for="extra-prompt" class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                            Extra utasítás <span class="font-normal normal-case opacity-75">(opcionális)</span>
+                        </label>
+                        <textarea id="extra-prompt" rows="3" placeholder="Pl.: Csak a vastagbetűs szavakat szedd ki, vagy kérdezz rá a dátumokra is..." class="w-full rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all placeholder:text-slate-400 dark:placeholder:text-slate-500 resize-none"></textarea>
+                    </div>
+
+                    <!-- Append or Replace option -->
+                    <label class="flex items-center gap-2.5 cursor-pointer select-none">
+                        <input type="checkbox" id="append-mode" checked class="w-4 h-4 rounded accent-indigo-600">
+                        <span class="text-sm text-slate-700 dark:text-slate-300">Hozzáadás a meglévő paklihoz</span>
+                    </label>
+
+                    <!-- Generate Button -->
+                    <button id="generate-btn" disabled class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold text-sm sm:text-base shadow-lg shadow-indigo-500/25 transition-all flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                        <span>Flashcardok létrehozása</span>
+                    </button>
+
+                    <!-- Status / Loading Indicator -->
+                    <div id="loading-box" class="hidden rounded-xl bg-indigo-50 dark:bg-indigo-500/10 border border-indigo-200 dark:border-indigo-500/30 p-4 flex items-center gap-3">
+                        <div class="w-5 h-5 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin shrink-0"></div>
+                        <div>
+                            <p id="loading-status" class="text-sm font-semibold text-indigo-700 dark:text-indigo-300">A kép elemzése folyamatban...</p>
+                            <p class="text-xs text-indigo-600/70 dark:text-indigo-400/70">Ez általában néhány másodpercet vesz igénybe.</p>
+                        </div>
+                    </div>
+
+                    <!-- Error Box -->
+                    <div id="error-box" class="hidden rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 p-4 flex items-start gap-3">
+                        <i class="fa-solid fa-circle-exclamation text-rose-500 mt-0.5"></i>
+                        <div class="text-sm text-rose-700 dark:text-rose-300">
+                            <p class="font-semibold">Hiba történt</p>
+                            <p id="error-message" class="text-xs mt-0.5 opacity-90"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- TAB 2: DECK MANAGEMENT & EDITOR            -->
+        <!-- ========================================== -->
+        <section id="tab-deck" class="hidden space-y-6">
+            <!-- Top Toolbar -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5">
+                <div>
+                    <h2 class="text-xl font-bold flex items-center gap-2">
+                        <span>Kártyapaklim</span>
+                        <span id="deck-total-label" class="text-sm font-medium text-slate-500 dark:text-slate-400">(0 kártya)</span>
+                    </h2>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Minden módosítás automatikusan mentésre kerül a böngészőben.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="add-card-btn" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition-colors flex items-center gap-1.5">
+                        <i class="fa-solid fa-plus"></i> Új kártya
+                    </button>
+                    <button id="export-anki-btn" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium transition-colors flex items-center gap-1.5">
+                        <i class="fa-solid fa-file-export"></i> Anki Export (.txt)
+                    </button>
+                    <button id="clear-deck-btn" class="px-3.5 py-2 rounded-xl bg-rose-100 dark:bg-rose-500/20 hover:bg-rose-200 dark:hover:bg-rose-500/30 text-rose-600 dark:text-rose-400 text-sm font-medium transition-colors flex items-center gap-1.5">
+                        <i class="fa-solid fa-trash-can"></i> Ürítés
+                    </button>
+                </div>
+            </div>
+
+            <!-- Export Separator Choice -->
+            <div class="flex items-center justify-end gap-3 text-xs text-slate-500 dark:text-slate-400 px-1">
+                <span>Exportálás elválasztója:</span>
+                <label class="inline-flex items-center gap-1 cursor-pointer">
+                    <input type="radio" name="export-sep" value="tab" checked class="accent-indigo-600"> Tabulátor (Anki alapértelmezett)
+                </label>
+                <label class="inline-flex items-center gap-1 cursor-pointer">
+                    <input type="radio" name="export-sep" value="semicolon" class="accent-indigo-600"> Pontosvessző (;)
+                </label>
+            </div>
+
+            <!-- Cards List -->
+            <div id="cards-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Dynamically populated -->
+            </div>
+
+            <!-- Empty State -->
+            <div id="deck-empty-state" class="hidden text-center py-16 px-4 bg-white dark:bg-slate-900/50 border border-dashed border-slate-300 dark:border-slate-700 rounded-2xl">
+                <div class="w-16 h-16 mx-auto rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center text-2xl mb-4">
+                    <i class="fa-regular fa-clone"></i>
+                </div>
+                <h3 class="text-lg font-bold">Még nincs egyetlen kártyád sem</h3>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-md mx-auto">
+                    Tölts fel egy fotót az AI generáláshoz, vagy adj hozzá kézzel egy új kártyát a fenti gombbal!
+                </p>
+                <button onclick="switchTab('upload')" class="mt-5 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition-colors">
+                    <i class="fa-solid fa-camera mr-1.5"></i> Fotó feltöltése
+                </button>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- TAB 3: INTERACTIVE ANKI STUDY MODE         -->
+        <!-- ========================================== -->
+        <section id="tab-study" class="hidden max-w-2xl mx-auto space-y-6">
+            <!-- Study Controls Header -->
+            <div class="flex items-center justify-between gap-4">
+                <div class="flex-1">
+                    <div class="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">
+                        <span id="study-progress-text">0 / 0 kártya</span>
+                        <span id="study-remaining-text">Hátra: 0</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
+                        <div id="study-progress-bar" class="h-full bg-gradient-to-r from-indigo-500 to-purple-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                </div>
+                <button id="shuffle-btn" class="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-sm font-medium transition-colors flex items-center gap-2 shrink-0" title="Kártyák megkeverése">
+                    <i class="fa-solid fa-shuffle text-indigo-500"></i>
+                    <span class="hidden sm:inline">Keverés</span>
+                </button>
+            </div>
+
+            <!-- Study Arena -->
+            <div id="study-arena" class="space-y-6">
+                <!-- 3D Flip Card -->
+                <div class="perspective-1000 w-full h-80 sm:h-96 cursor-pointer" id="flashcard-wrapper">
+                    <div id="flashcard-inner" class="relative w-full h-full transform-style-3d">
+                        <!-- Front Side -->
+                        <div class="absolute inset-0 backface-hidden rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl shadow-slate-300/40 dark:shadow-black/40 p-8 flex flex-col items-center justify-center text-center">
+                            <span class="absolute top-5 left-6 text-xs font-bold uppercase tracking-widest text-indigo-500">Előlap</span>
+                            <span class="absolute top-5 right-6 text-xs text-slate-400">Kattints vagy <kbd class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-mono text-[10px]">Space</kbd></span>
+                            <p id="card-front-text" class="text-2xl sm:text-3xl font-bold leading-snug break-words max-w-full"></p>
+                        </div>
+
+                        <!-- Back Side -->
+                        <div class="absolute inset-0 backface-hidden rotate-y-180 rounded-3xl bg-gradient-to-br from-indigo-950 via-slate-900 to-purple-950 text-white border border-indigo-500/30 shadow-2xl p-8 flex flex-col items-center justify-center text-center">
+                            <span class="absolute top-5 left-6 text-xs font-bold uppercase tracking-widest text-purple-300">Hátlap</span>
+                            <p id="card-back-text" class="text-2xl sm:text-3xl font-bold leading-snug break-words max-w-full"></p>
+                            <div id="card-example-container" class="hidden mt-6 pt-4 border-t border-white/15 w-full max-w-md">
+                                <p class="text-[11px] uppercase tracking-wider text-indigo-300 mb-1">Példamondat</p>
+                                <p id="card-example-text" class="text-sm sm:text-base italic text-slate-200"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Show Answer Button (shown before flip) -->
+                <div id="show-answer-container" class="flex justify-center">
+                    <button id="show-answer-btn" class="w-full sm:w-auto px-10 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-base shadow-lg shadow-indigo-500/25 transition-all">
+                        Válasz mutatása
+                    </button>
+                </div>
+
+                <!-- Rating Buttons (shown after flip) -->
+                <div id="rating-buttons-container" class="hidden grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <button data-rating="again" class="rate-btn py-3.5 px-3 rounded-2xl bg-rose-500/15 hover:bg-rose-500 text-rose-600 dark:text-rose-400 hover:text-white border border-rose-500/30 font-semibold text-sm transition-all flex flex-col items-center gap-0.5">
+                        <span>Újra</span>
+                        <span class="text-[10px] opacity-75 font-normal">Visszahozza</span>
+                    </button>
+                    <button data-rating="hard" class="rate-btn py-3.5 px-3 rounded-2xl bg-amber-500/15 hover:bg-amber-500 text-amber-600 dark:text-amber-400 hover:text-white border border-amber-500/30 font-semibold text-sm transition-all flex flex-col items-center gap-0.5">
+                        <span>Nehéz</span>
+                        <span class="text-[10px] opacity-75 font-normal">Ismétlendő</span>
+                    </button>
+                    <button data-rating="good" class="rate-btn py-3.5 px-3 rounded-2xl bg-emerald-500/15 hover:bg-emerald-500 text-emerald-600 dark:text-emerald-400 hover:text-white border border-emerald-500/30 font-semibold text-sm transition-all flex flex-col items-center gap-0.5">
+                        <span>Jó</span>
+                        <span class="text-[10px] opacity-75 font-normal">Ment</span>
+                    </button>
+                    <button data-rating="easy" class="rate-btn py-3.5 px-3 rounded-2xl bg-sky-500/15 hover:bg-sky-500 text-sky-600 dark:text-sky-400 hover:text-white border border-sky-500/30 font-semibold text-sm transition-all flex flex-col items-center gap-0.5">
+                        <span>Könnyű</span>
+                        <span class="text-[10px] opacity-75 font-normal">Tudom!</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Study Complete Screen -->
+            <div id="study-complete" class="hidden text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-8 sm:p-10 shadow-xl space-y-6">
+                <div class="w-20 h-20 mx-auto rounded-3xl bg-gradient-to-br from-emerald-400 to-teal-600 text-white flex items-center justify-center text-3xl shadow-lg shadow-emerald-500/25">
+                    <i class="fa-solid fa-trophy"></i>
+                </div>
+                <div>
+                    <h3 class="text-2xl font-extrabold">Szép munka! Végeztél a paklival.</h3>
+                    <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Íme a mai tanulás statisztikája:</p>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+                    <div class="p-3 rounded-2xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/20">
+                        <p id="stat-again" class="text-2xl font-bold text-rose-600 dark:text-rose-400">0</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Újra</p>
+                    </div>
+                    <div class="p-3 rounded-2xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20">
+                        <p id="stat-hard" class="text-2xl font-bold text-amber-600 dark:text-amber-400">0</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Nehéz</p>
+                    </div>
+                    <div class="p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20">
+                        <p id="stat-good" class="text-2xl font-bold text-emerald-600 dark:text-emerald-400">0</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Jó</p>
+                    </div>
+                    <div class="p-3 rounded-2xl bg-sky-50 dark:bg-sky-500/10 border border-sky-200 dark:border-sky-500/20">
+                        <p id="stat-easy" class="text-2xl font-bold text-sky-600 dark:text-sky-400">0</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Könnyű</p>
+                    </div>
+                </div>
+                <div class="flex flex-wrap justify-center gap-3 pt-2">
+                    <button id="restart-study-btn" class="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm transition-colors">
+                        <i class="fa-solid fa-rotate-right mr-1.5"></i> Újrakezdés
+                    </button>
+                    <button onclick="switchTab('deck')" class="px-6 py-3 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 font-semibold text-sm transition-colors">
+                        Vissza a paklihoz
+                    </button>
+                </div>
+            </div>
+
+            <!-- Study Empty State -->
+            <div id="study-empty" class="hidden text-center py-16 px-4 bg-white dark:bg-slate-900/50 border border-dashed border-slate-300 dark:border-slate-700 rounded-2xl">
+                <i class="fa-solid fa-graduation-cap text-4xl text-slate-400 mb-3"></i>
+                <h3 class="text-lg font-bold">Nincs tanulható kártya</h3>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Először tölts fel egy fotót vagy adj hozzá kártyákat a paklihoz.</p>
+                <button onclick="switchTab('upload')" class="mt-5 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition-colors">
+                    Fotó feltöltése
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-200 dark:border-slate-800/80 py-4 text-center text-xs text-slate-500 dark:text-slate-400">
+        Fotó → Flashcard AI • Készült a Gemini API segítségével • Minden adat helyben, a böngésződben tárolódik.
+    </footer>
+
+    <!-- ========================================== -->
+    <!-- MODAL: AI SETTINGS (API KEY)               -->
+    <!-- ========================================== -->
+    <div id="settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <h3 class="font-bold text-base flex items-center gap-2">
+                    <i class="fa-solid fa-key text-indigo-500"></i> AI Beállítások
+                </h3>
+                <button id="close-settings-btn" class="text-slate-400 hover:text-slate-600 dark:hover:text-white p-1">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <div class="p-5 space-y-4">
+                <p class="text-xs text-slate-500 dark:text-slate-400">
+                    Illeszd be a Google AI Studio-ból kimásolt Gemini API kulcsodat. A kulcs kizárólag ezen a készüléken, a böngésző memóriájában tárolódik.
+                </p>
+                <div class="space-y-1.5">
+                    <label for="api-key-input" class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Gemini API Kulcs</label>
+                    <input type="password" id="api-key-input" placeholder="AIzaSy..." class="w-full rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" id="cancel-settings-btn" class="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-sm font-medium transition-colors">Mégse</button>
+                    <button type="button" id="save-settings-btn" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition-colors">Mentés</button>
+                </div>
+            </div>
+        </div>
     </div>
 
-    <div class="card">
-      <h2>✍️ Kézi hozzáadás</h2>
-      <input type="text" id="manualFront" placeholder="Angol szó / kifejezés" />
-      <input type="text" id="manualBack" placeholder="Magyar jelentés" />
-      <input type="text" id="manualExample" placeholder="Példamondat angolul (opcionális)" />
-      <input type="text" id="manualDeck" placeholder="Pakli neve (pl. Általános)" value="Általános" />
-      <button id="manualAddBtn" class="btn-block btn-secondary">➕ Hozzáadás a paklihoz</button>
+    <!-- ========================================== -->
+    <!-- MODAL: ADD / EDIT CARD                     -->
+    <!-- ========================================== -->
+    <div id="card-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <h3 id="modal-title" class="font-bold text-base">Új kártya hozzáadása</h3>
+                <button id="close-modal-btn" class="text-slate-400 hover:text-slate-600 dark:hover:text-white p-1">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <form id="card-form" class="p-5 space-y-4">
+                <input type="hidden" id="edit-card-id">
+                <div class="space-y-1.5">
+                    <label for="input-front" class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Előlap (Kérdés / Szó) *</label>
+                    <textarea id="input-front" rows="2" required placeholder="Pl.: apple vagy Mi a fotoszintézis?" class="w-full rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+                </div>
+                <div class="space-y-1.5">
+                    <label for="input-back" class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Hátlap (Válasz / Jelentés) *</label>
+                    <textarea id="input-back" rows="2" required placeholder="Pl.: alma" class="w-full rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+                </div>
+                <div class="space-y-1.5">
+                    <label for="input-example" class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Példamondat (opcionális)</label>
+                    <textarea id="input-example" rows="2" placeholder="Pl.: I eat an apple every morning." class="w-full rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" id="cancel-modal-btn" class="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-sm font-medium transition-colors">Mégse</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition-colors">Mentés</button>
+                </div>
+            </form>
+        </div>
     </div>
-  </section>
 
-  <!-- 2. TANULÁS (FLASHCARD) FÜL -->
-  <section id="tab-study" class="tab-panel">
-    <div class="row" style="margin-bottom: 10px; align-items: center;">
-      <select id="studyDeckFilter" style="margin-bottom:0;"></select>
-      <button class="btn-secondary btn-sm" style="flex:0 0 auto;" onclick="initStudy(true)">🔀 Keverés</button>
+    <!-- ========================================== -->
+    <!-- MODAL: CONFIRM CLEAR DECK                  -->
+    <!-- ========================================== -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl w-full max-w-sm shadow-2xl p-6 text-center space-y-4">
+            <div class="w-12 h-12 mx-auto rounded-full bg-rose-100 dark:bg-rose-500/20 text-rose-600 dark:text-rose-400 flex items-center justify-center text-xl">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <div>
+                <h3 class="font-bold text-lg">Biztosan törlöd a teljes paklit?</h3>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Ez a művelet nem vonható vissza.</p>
+            </div>
+            <div class="flex justify-center gap-3 pt-2">
+                <button id="confirm-cancel-btn" class="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-sm font-medium transition-colors">Mégse</button>
+                <button id="confirm-ok-btn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold transition-colors">Igen, törlöm</button>
+            </div>
+        </div>
     </div>
-    <p class="muted" id="studyProgress" style="text-align:center;">Esedékes kártyák: 0</p>
-    <div id="studyContainer"></div>
-  </section>
 
-  <!-- 3. KVÍZ (SZÖVEGKÖRNYEZET) FÜL -->
-  <section id="tab-quiz" class="tab-panel">
-    <div class="card">
-      <div class="row" style="margin-bottom: 12px;">
-        <select id="quizMode" style="margin-bottom:0;">
-          <option value="mc">Feleletválasztós (4 opció)</option>
-          <option value="type">Gépelős (beírós)</option>
-        </select>
-        <button class="btn-sm btn-secondary" style="flex:0 0 auto;" onclick="nextQuiz()">Következő ➡️</button>
-      </div>
-      <div id="quizContainer"></div>
-    </div>
-  </section>
+    <!-- ========================================== -->
+    <!-- APPLICATION JAVASCRIPT                     -->
+    <!-- ========================================== -->
+    <script>
+        // --- State ---
+        const STORAGE_KEY = 'photo_to_flashcard_deck_v1';
+        const API_KEY_STORAGE = 'photo_to_flashcard_gemini_key';
+        let cards = [];
+        let selectedImageBase64 = null;
+        let selectedImageMimeType = null;
 
-  <!-- 4. PAKLIK / SZÓTÁR FÜL -->
-  <section id="tab-list" class="tab-panel">
-    <div class="card">
-      <div class="row" style="margin-bottom: 12px;">
-        <input type="text" id="searchInput" placeholder="Keresés..." style="margin-bottom:0;" />
-        <button class="btn-secondary btn-sm" style="flex:0 0 auto;" onclick="exportAnki()">Anki .txt</button>
-      </div>
-      <p class="muted" id="listCount" style="margin-bottom: 10px;">Összesen: 0 kártya</p>
-      <div id="wordList"></div>
-    </div>
-  </section>
-</main>
+        // Study mode state
+        let studyQueue = [];
+        let totalStudyCount = 0;
+        let completedStudyCount = 0;
+        let isCardFlipped = false;
+        let studyStats = { again: 0, hard: 0, good: 0, easy: 0 };
+
+        // --- Initialization ---
+        document.addEventListener('DOMContentLoaded', () => {
+            loadDeckFromStorage();
+            initTheme();
+            updateApiStatusDot();
+            bindEvents();
+            updateDeckUI();
+        });
+
+        // --- API Key Management ---
+        function getSavedApiKey() {
+            return (localStorage.getItem(API_KEY_STORAGE) || '').trim();
+        }
+
+        function updateApiStatusDot() {
+            const dot = document.getElementById('api-status-dot');
+            if (!dot) return;
+            if (getSavedApiKey()) {
+                dot.classList.remove('bg-rose-500');
+                dot.classList.add('bg-emerald-500');
+            } else {
+                dot.classList.remove('bg-emerald-500');
+                dot.classList.add('bg-rose-500');
+            }
+        }
+
+        function openSettingsModal() {
+            const modal = document.getElementById('settings-modal');
+            document.getElementById('api-key-input').value = getSavedApiKey();
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeSettingsModal() {
+            const modal = document.getElementById('settings-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // --- Theme Management ---
+        function initTheme() {
+            const savedTheme = localStorage.getItem('photo_flashcard_theme');
+            if (savedTheme === 'light') {
+                document.documentElement.classList.remove('dark');
+            } else {
+                document.documentElement.classList.add('dark');
+            }
+        }
+
+        document.getElementById('theme-toggle').addEventListener('click', () => {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem('photo_flashcard_theme', isDark ? 'dark' : 'light');
+        });
+
+        // --- Toast Notifications (No alert()) ---
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-rose-600 text-white',
+                info: 'bg-indigo-600 text-white'
+            };
+            const icons = {
+                success: 'fa-circle-check',
+                error: 'fa-circle-exclamation',
+                info: 'fa-circle-info'
+            };
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg text-sm font-medium transform transition-all duration-300 translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+            toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info}"></i><span>${escapeHtml(message)}</span>`;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        // --- Utility: HTML Escaping ---
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        // --- Tab Navigation ---
+        function switchTab(tabName) {
+            document.querySelectorAll('main > section').forEach(sec => sec.classList.add('hidden'));
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                if (btn.dataset.tab === tabName) {
+                    btn.className = 'tab-btn px-3 sm:px-4 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-2 bg-white dark:bg-slate-700 text-indigo-600 dark:text-white shadow-sm';
+                } else {
+                    btn.className = 'tab-btn px-3 sm:px-4 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-2 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
+                }
+            });
+
+            if (tabName === 'deck') updateDeckUI();
+            if (tabName === 'study') initStudySession();
+        }
+
+        // --- LocalStorage ---
+        function saveDeckToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(cards));
+            } catch (e) {
+                console.error('LocalStorage mentési hiba:', e);
+            }
+            document.getElementById('deck-count-badge').textContent = cards.length;
+        }
+
+        function loadDeckFromStorage() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed)) cards = parsed;
+                }
+            } catch (e) {
+                console.error('LocalStorage betöltési hiba:', e);
+                cards = [];
+            }
+            document.getElementById('deck-count-badge').textContent = cards.length;
+        }
+
+        // --- Event Bindings ---
+        function bindEvents() {
+            // Settings Modal
+            document.getElementById('open-settings-btn').addEventListener('click', openSettingsModal);
+            document.getElementById('close-settings-btn').addEventListener('click', closeSettingsModal);
+            document.getElementById('cancel-settings-btn').addEventListener('click', closeSettingsModal);
+            document.getElementById('settings-modal').addEventListener('click', (e) => {
+                if (e.target.id === 'settings-modal') closeSettingsModal();
+            });
+            document.getElementById('save-settings-btn').addEventListener('click', () => {
+                const key = document.getElementById('api-key-input').value.trim();
+                if (key) {
+                    localStorage.setItem(API_KEY_STORAGE, key);
+                    showToast('Gemini API kulcs elmentve!', 'success');
+                } else {
+                    localStorage.removeItem(API_KEY_STORAGE);
+                    showToast('API kulcs törölve.', 'info');
+                }
+                updateApiStatusDot();
+                closeSettingsModal();
+            });
+
+            // Tabs
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+            });
+
+            // File Upload & Drag/Drop
+            const dropzone = document.getElementById('dropzone');
+            const fileInput = document.getElementById('file-input');
+            const cameraInput = document.getElementById('camera-input');
+
+            document.getElementById('browse-btn').addEventListener('click', (e) => {
+                e.stopPropagation();
+                fileInput.click();
+            });
+            document.getElementById('camera-btn').addEventListener('click', (e) => {
+                e.stopPropagation();
+                cameraInput.click();
+            });
+            document.getElementById('change-image-btn').addEventListener('click', (e) => {
+                e.stopPropagation();
+                fileInput.click();
+            });
+            document.getElementById('remove-image-btn').addEventListener('click', (e) => {
+                e.stopPropagation();
+                clearSelectedImage();
+            });
+
+            dropzone.addEventListener('click', () => {
+                if (!selectedImageBase64) fileInput.click();
+            });
+
+            fileInput.addEventListener('change', (e) => {
+                if (e.target.files?.[0]) handleImageFile(e.target.files[0]);
+            });
+            cameraInput.addEventListener('change', (e) => {
+                if (e.target.files?.[0]) handleImageFile(e.target.files[0]);
+            });
+
+            // Drag & Drop events
+            ['dragenter', 'dragover'].forEach(ev => {
+                dropzone.addEventListener(ev, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    dropzone.classList.add('dropzone-active');
+                });
+            });
+            ['dragleave', 'drop'].forEach(ev => {
+                dropzone.addEventListener(ev, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    dropzone.classList.remove('dropzone-active');
+                });
+            });
+            dropzone.addEventListener('drop', (e) => {
+                const file = e.dataTransfer?.files?.[0];
+                if (file) handleImageFile(file);
+            });
+
+            // Generate AI Flashcards
+            document.getElementById('generate-btn').addEventListener('click', generateFlashcardsFromImage);
+
+            // Deck Toolbar
+            document.getElementById('add-card-btn').addEventListener('click', () => openCardModal());
+            document.getElementById('export-anki-btn').addEventListener('click', exportToAnki);
+            document.getElementById('clear-deck-btn').addEventListener('click', () => {
+                if (cards.length === 0) {
+                    showToast('A pakli már üres.', 'info');
+                    return;
+                }
+                const modal = document.getElementById('confirm-modal');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            });
+
+            // Confirm Clear Modal
+            document.getElementById('confirm-cancel-btn').addEventListener('click', () => {
+                const modal = document.getElementById('confirm-modal');
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            });
+            document.getElementById('confirm-ok-btn').addEventListener('click', () => {
+                cards = [];
+                saveDeckToStorage();
+                updateDeckUI();
+                const modal = document.getElementById('confirm-modal');
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                showToast('A pakli sikeresen kiürítve.', 'info');
+            });
+
+            // Card Modal (Add / Edit)
+            document.getElementById('close-modal-btn').addEventListener('click', closeCardModal);
+            document.getElementById('cancel-modal-btn').addEventListener('click', closeCardModal);
+            document.getElementById('card-form').addEventListener('submit', handleCardFormSubmit);
+
+            // Study Mode Events
+            document.getElementById('flashcard-wrapper').addEventListener('click', toggleFlipCard);
+            document.getElementById('show-answer-btn').addEventListener('click', toggleFlipCard);
+            document.getElementById('shuffle-btn').addEventListener('click', shuffleStudyQueue);
+            document.getElementById('restart-study-btn').addEventListener('click', initStudySession);
+
+            document.querySelectorAll('.rate-btn').forEach(btn => {
+                btn.addEventListener('click', () => rateCurrentCard(btn.dataset.rating));
+            });
+
+            // Keyboard shortcut: Space to flip card in Study mode
+            document.addEventListener('keydown', (e) => {
+                const studyTab = document.getElementById('tab-study');
+                const modalOpen = !document.getElementById('card-modal').classList.contains('hidden') ||
+                                  !document.getElementById('settings-modal').classList.contains('hidden');
+                if (e.code === 'Space' && !studyTab.classList.contains('hidden') && !modalOpen && studyQueue.length > 0) {
+                    e.preventDefault();
+                    toggleFlipCard();
+                }
+            });
+        }
+
+        // --- Image Handling ---
+        function handleImageFile(file) {
+            const validTypes = ['image/png', 'image/jpeg', 'image/webp'];
+            if (!validTypes.includes(file.type)) {
+                showToast('Csak PNG, JPG vagy WEBP képek tölthetők fel!', 'error');
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const dataUrl = e.target.result;
+                selectedImageMimeType = file.type;
+                selectedImageBase64 = dataUrl.split(',')[1];
+
+                document.getElementById('image-preview').src = dataUrl;
+                document.getElementById('file-info').textContent = `${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)`;
+                document.getElementById('dropzone-placeholder').classList.add('hidden');
+                document.getElementById('preview-container').classList.remove('hidden');
+                document.getElementById('generate-btn').disabled = false;
+                document.getElementById('error-box').classList.add('hidden');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearSelectedImage() {
+            selectedImageBase64 = null;
+            selectedImageMimeType = null;
+            document.getElementById('file-input').value = '';
+            document.getElementById('camera-input').value = '';
+            document.getElementById('image-preview').src = '';
+            document.getElementById('dropzone-placeholder').classList.remove('hidden');
+            document.getElementById('preview-container').classList.add('hidden');
+            document.getElementById('generate-btn').disabled = true;
+            document.getElementById('error-box').classList.add('hidden');
+        }
+
+        // --- Gemini API Call with Exponential Backoff ---
+        async function fetchWithRetry(url, options, maxRetries = 3) {
+            let delay = 1000;
+            for (let i = 0; i <= maxRetries; i++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (response.status === 429 && i < maxRetries) {
+                        await new Promise(res => setTimeout(res, delay));
+                        delay *= 2;
+                        continue;
+                    }
+                    return response;
+                } catch (err) {
+                    if (i === maxRetries) throw err;
+                    await new Promise(res => setTimeout(res, delay));
+                    delay *= 2;
+                }
+            }
+        }
+
+        async function generateFlashcardsFromImage() {
+            if (!selectedImageBase64) return;
+
+            const savedKey = getSavedApiKey();
+            if (!savedKey) {
+                showToast('Előbb add meg a Gemini API kulcsodat a Beállításoknál!', 'error');
+                openSettingsModal();
+                return;
+            }
+
+            const mode = document.querySelector('input[name="card-mode"]:checked').value;
+            const extraPrompt = document.getElementById('extra-prompt').value.trim();
+            const shouldAppend = document.getElementById('append-mode').checked;
+
+            const generateBtn = document.getElementById('generate-btn');
+            const loadingBox = document.getElementById('loading-box');
+            const errorBox = document.getElementById('error-box');
+            const errorMessage = document.getElementById('error-message');
+
+            generateBtn.disabled = true;
+            loadingBox.classList.remove('hidden');
+            errorBox.classList.add('hidden');
+
+            const modeInstruction = mode === 'vocab'
+                ? 'A kép egy szótárfüzet, szószedet vagy idegen nyelvű szöveg. Készíts szópárokat (front: az idegen szó vagy kifejezés, back: a magyar jelentése, example: egy rövid, természetes példamondat az adott nyelven).'
+                : 'A kép egy tananyag, jegyzet vagy tankönyv oldala. Készíts belőle tanulókártyákat fogalmakkal és kérdés-válasz párokkal (front: kérdés vagy fogalom magyarul, back: tömör, pontos válasz/definíció magyarul, example: opcionális rövid példa vagy megjegyzés).';
+
+            const userPrompt = `Elemezd ezt a képet és hozz létre belőle kiváló minőségű, pontos tanulókártyákat (flashcardokat).
+${modeInstruction}
+${extraPrompt ? `Felhasználói extra utasítás: ${extraPrompt}` : ''}
+Add vissza kizárólag a strukturált JSON tömböt.`;
+
+            const payload = {
+                contents: [
+                    {
+                        role: "user",
+                        parts: [
+                            { text: userPrompt },
+                            {
+                                inlineData: {
+                                    mimeType: selectedImageMimeType || "image/jpeg",
+                                    data: selectedImageBase64
+                                }
+                            }
+                        ]
+                    }
+                ],
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "ARRAY",
+                        items: {
+                            type: "OBJECT",
+                            properties: {
+                                front: { type: "STRING" },
+                                back: { type: "STRING" },
+                                example: { type: "STRING" }
+                            },
+                            required: ["front", "back"]
+                        }
+                    }
+                }
+            };
+
+            try {
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(savedKey)}`;
+                const response = await fetchWithRetry(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    const errData = await response.json().catch(() => ({}));
+                    throw new Error(errData?.error?.message || `Szerverhiba (${response.status})`);
+                }
+
+                const result = await response.json();
+                const textContent = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+
+                if (!textContent) {
+                    throw new Error('Az AI nem adott vissza értelmezhető kártyákat erről a képről.');
+                }
+
+                const generatedCards = JSON.parse(textContent);
+                if (!Array.isArray(generatedCards) || generatedCards.length === 0) {
+                    throw new Error('Nem sikerült kártyákat kinyerni a képből. Próbálj egy élesebb fotót.');
+                }
+
+                const formattedCards = generatedCards.map(c => ({
+                    id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()),
+                    front: (c.front || '').trim(),
+                    back: (c.back || '').trim(),
+                    example: (c.example || '').trim()
+                })).filter(c => c.front && c.back);
+
+                if (shouldAppend) {
+                    cards = [...formattedCards, ...cards];
+                } else {
+                    cards = formattedCards;
+                }
+
+                saveDeckToStorage();
+                showToast(`${formattedCards.length} új flashcard sikeresen elkészült!`, 'success');
+                switchTab('deck');
+            } catch (err) {
+                console.error(err);
+                errorMessage.textContent = err.message || 'Ismeretlen hiba történt a feldolgozás során.';
+                errorBox.classList.remove('hidden');
+                showToast('Nem sikerült a kártyák generálása.', 'error');
+            } finally {
+                loadingBox.classList.add('hidden');
+                generateBtn.disabled = false;
+            }
+        }
+
+        // --- Deck Management UI ---
+        function updateDeckUI() {
+            const listEl = document.getElementById('cards-list');
+            const emptyEl = document.getElementById('deck-empty-state');
+            document.getElementById('deck-total-label').textContent = `(${cards.length} kártya)`;
+            document.getElementById('deck-count-badge').textContent = cards.length;
+
+            if (cards.length === 0) {
+                listEl.innerHTML = '';
+                emptyEl.classList.remove('hidden');
+                return;
+            }
+
+            emptyEl.classList.add('hidden');
+            listEl.innerHTML = cards.map(card => `
+                <div class="group bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm hover:border-indigo-400/60 dark:hover:border-indigo-500/50 transition-all flex flex-col justify-between gap-4">
+                    <div class="space-y-2.5">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-indigo-500">Előlap</span>
+                                <p class="font-bold text-base text-slate-900 dark:text-white leading-snug">${escapeHtml(card.front)}</p>
+                            </div>
+                            <div class="flex items-center gap-1 shrink-0">
+                                <button onclick="openCardModal('${escapeHtml(card.id)}')" class="p-2 rounded-lg text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-500/10 transition-colors" title="Szerkesztés">
+                                    <i class="fa-solid fa-pen-to-square"></i>
+                                </button>
+                                <button onclick="deleteCard('${escapeHtml(card.id)}')" class="p-2 rounded-lg text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors" title="Törlés">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="pt-2 border-t border-slate-100 dark:border-slate-800">
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-purple-500">Hátlap</span>
+                            <p class="text-sm text-slate-700 dark:text-slate-300 leading-snug">${escapeHtml(card.back)}</p>
+                        </div>
+                        ${card.example ? `
+                        <div class="pt-2 border-t border-slate-100 dark:border-slate-800/70">
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Példamondat</span>
+                            <p class="text-xs italic text-slate-500 dark:text-slate-400">${escapeHtml(card.example)}</p>
+                        </div>` : ''}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function openCardModal(cardId = null) {
+            const modal = document.getElementById('card-modal');
+            const title = document.getElementById('modal-title');
+            const idInput = document.getElementById('edit-card-id');
+            const frontInput = document.getElementById('input-front');
+            const backInput = document.getElementById('input-back');
+            const exampleInput = document.getElementById('input-example');
+
+            if (cardId) {
+                const card = cards.find(c => c.id === cardId);
+                if (!card) return;
+                title.textContent = 'Kártya szerkesztése';
+                idInput.value = card.id;
+                frontInput.value = card.front;
+                backInput.value = card.back;
+                exampleInput.value = card.example || '';
+            } else {
+                title.textContent = 'Új kártya hozzáadása';
+                idInput.value = '';
+                frontInput.value = '';
+                backInput.value = '';
+                exampleInput.value = '';
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            frontInput.focus();
+        }
+
+        function closeCardModal() {
+            const modal = document.getElementById('card-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function handleCardFormSubmit(e) {
+            e.preventDefault();
+            const id = document.getElementById('edit-card-id').value;
+            const front = document.getElementById('input-front').value.trim();
+            const back = document.getElementById('input-back').value.trim();
+            const example = document.getElementById('input-example').value.trim();
+
+            if (!front || !back) return;
+
+            if (id) {
+                const idx = cards.findIndex(c => c.id === id);
+                if (idx !== -1) {
+                    cards[idx] = { ...cards[idx], front, back, example };
+                    showToast('Kártya frissítve!', 'success');
+                }
+            } else {
+                cards.unshift({
+                    id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+                    front,
+                    back,
+                    example
+                });
+                showToast('Új kártya hozzáadva!', 'success');
+            }
+
+            saveDeckToStorage();
+            updateDeckUI();
+            closeCardModal();
+        }
+
+        function deleteCard(cardId) {
+            cards = cards.filter(c => c.id !== cardId);
+            saveDeckToStorage();
+            updateDeckUI();
+            showToast('Kártya törölve.', 'info');
+        }
+
+        // --- Anki Export (.txt TSV / CSV) ---
+        function exportToAnki() {
+            if (cards.length === 0) {
+                showToast('Nincs mit exportálni, a pakli üres!', 'info');
+                return;
+            }
+            const sepChoice = document.querySelector('input[name="export-sep"]:checked').value;
+            const sep = sepChoice === 'semicolon' ? ';' : '\t';
+
+            const sanitizeField = (str) => (str || '').replace(/\r?\n/g, '<br>').replace(new RegExp(sep, 'g'), ' ');
+            const lines = cards.map(c => {
+                const backWithExample = c.example
+                    ? `${sanitizeField(c.back)}<br><br><i>${sanitizeField(c.example)}</i>`
+                    : sanitizeField(c.back);
+                return `${sanitizeField(c.front)}${sep}${backWithExample}`;
+            });
+
+            const content = '\uFEFF' + lines.join('\n');
+            const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `anki_flashcards_${new Date().toISOString().slice(0, 10)}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('Anki fájl sikeresen letöltve!', 'success');
+        }
+
+        // --- Interactive Study Mode ---
+        function initStudySession() {
+            const arena = document.getElementById('study-arena');
+            const complete = document.getElementById('study-complete');
+            const empty = document.getElementById('study-empty');
+
+            if (cards.length === 0) {
+                arena.classList.add('hidden');
+                complete.classList.add('hidden');
+                empty.classList.remove('hidden');
+                updateStudyProgress();
+                return;
+            }
+
+            empty.classList.add('hidden');
+            complete.classList.add('hidden');
+            arena.classList.remove('hidden');
+
+            studyQueue = [...cards];
+            totalStudyCount = studyQueue.length;
+            completedStudyCount = 0;
+            studyStats = { again: 0, hard: 0, good: 0, easy: 0 };
+
+            renderCurrentStudyCard();
+        }
+
+        function shuffleStudyQueue() {
+            if (studyQueue.length <= 1) return;
+            for (let i = studyQueue.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [studyQueue[i], studyQueue[j]] = [studyQueue[j], studyQueue[i]];
+            }
+            renderCurrentStudyCard();
+            showToast('Kártyák megkeverve!', 'info');
+        }
+
+        function renderCurrentStudyCard() {
+            updateStudyProgress();
+
+            if (studyQueue.length === 0) {
+                document.getElementById('study-arena').classList.add('hidden');
+                document.getElementById('study-complete').classList.remove('hidden');
+                document.getElementById('stat-again').textContent = studyStats.again;
+                document.getElementById('stat-hard').textContent = studyStats.hard;
+                document.getElementById('stat-good').textContent = studyStats.good;
+                document.getElementById('stat-easy').textContent = studyStats.easy;
+                return;
+            }
+
+            const current = studyQueue[0];
+            isCardFlipped = false;
+            document.getElementById('flashcard-inner').classList.remove('is-flipped');
+            document.getElementById('show-answer-container').classList.remove('hidden');
+            document.getElementById('rating-buttons-container').classList.add('hidden');
+
+            document.getElementById('card-front-text').textContent = current.front;
+            document.getElementById('card-back-text').textContent = current.back;
+
+            const exampleContainer = document.getElementById('card-example-container');
+            if (current.example) {
+                document.getElementById('card-example-text').textContent = current.example;
+                exampleContainer.classList.remove('hidden');
+            } else {
+                exampleContainer.classList.add('hidden');
+            }
+        }
+
+        function toggleFlipCard() {
+            if (studyQueue.length === 0) return;
+            isCardFlipped = !isCardFlipped;
+            const inner = document.getElementById('flashcard-inner');
+            if (isCardFlipped) {
+                inner.classList.add('is-flipped');
+                document.getElementById('show-answer-container').classList.add('hidden');
+                document.getElementById('rating-buttons-container').classList.remove('hidden');
+            } else {
+                inner.classList.remove('is-flipped');
+                document.getElementById('show-answer-container').classList.remove('hidden');
+                document.getElementById('rating-buttons-container').classList.add('hidden');
+            }
+        }
+
+        function rateCurrentCard(rating) {
+            if (studyQueue.length === 0) return;
+            const card = studyQueue.shift();
+            studyStats[rating] = (studyStats[rating] || 0) + 1;
+
+            if (rating === 'again') {
+                const insertIndex = Math.min(2, studyQueue.length);
+                studyQueue.splice(insertIndex, 0, card);
+            } else {
+                completedStudyCount++;
+            }
+
+            renderCurrentStudyCard();
+        }
+
+        function updateStudyProgress() {
+            const pct = totalStudyCount > 0 ? Math.round((completedStudyCount / totalStudyCount) * 100) : 0;
+            document.getElementById('study-progress-text').textContent = `${completedStudyCount} / ${totalStudyCount} kártya`;
+            document.getElementById('study-remaining-text').textContent = `Hátra: ${studyQueue.length}`;
+            document.getElementById('study-progress-bar').style.width = `${pct}%`;
+        }
+    </script>
+</body>
+</html>
