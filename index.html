@@ -946,7 +946,7 @@ Add vissza kizárólag a strukturált JSON tömböt.`;
             };
 
             try {
-                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-light:generateContent?key=${encodeURIComponent(savedKey)}`;
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(savedKey)}`;
                 const response = await fetchWithRetry(apiUrl, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
