@@ -118,9 +118,7 @@
     <!-- Main Content -->
     <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
 
-        <!-- ========================================== -->
-        <!-- TAB 1: UPLOAD & AI GENERATION              -->
-        <!-- ========================================== -->
+        <!-- TAB 1: UPLOAD & AI GENERATION -->
         <section id="tab-upload" class="space-y-6">
             <div class="text-center max-w-2xl mx-auto mb-6">
                 <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 bg-clip-text text-transparent">
@@ -232,7 +230,7 @@
                         <div class="w-5 h-5 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin shrink-0"></div>
                         <div>
                             <p id="loading-status" class="text-sm font-semibold text-indigo-700 dark:text-indigo-300">A kép elemzése folyamatban...</p>
-                            <p class="text-xs text-indigo-600/70 dark:text-indigo-400/70">Ha egy modell foglalt, automatikusan másikra váltok.</p>
+                            <p class="text-xs text-indigo-600/70 dark:text-indigo-400/70">Automatikusan a szabad Gemini modellt választom.</p>
                         </div>
                     </div>
 
@@ -247,9 +245,7 @@
             </div>
         </section>
 
-        <!-- ========================================== -->
-        <!-- TAB 2: DECK MANAGEMENT & EDITOR            -->
-        <!-- ========================================== -->
+        <!-- TAB 2: DECK MANAGEMENT & EDITOR -->
         <section id="tab-deck" class="hidden space-y-6">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5">
                 <div>
@@ -298,9 +294,7 @@
             </div>
         </section>
 
-        <!-- ========================================== -->
-        <!-- TAB 3: INTERACTIVE ANKI STUDY MODE         -->
-        <!-- ========================================== -->
+        <!-- TAB 3: INTERACTIVE ANKI STUDY MODE -->
         <section id="tab-study" class="hidden max-w-2xl mx-auto space-y-6">
             <div class="flex items-center justify-between gap-4">
                 <div class="flex-1">
@@ -410,9 +404,7 @@
             </div>
         </section>
 
-        <!-- ========================================== -->
-        <!-- TAB 4: QUIZ MODE (4 OPTIONS)               -->
-        <!-- ========================================== -->
+        <!-- TAB 4: QUIZ MODE (4 OPTIONS) -->
         <section id="tab-quiz" class="hidden max-w-2xl mx-auto space-y-6">
             <div class="flex items-center justify-between gap-4">
                 <div class="flex-1">
@@ -430,7 +422,6 @@
                 </button>
             </div>
 
-            <!-- Quiz Arena -->
             <div id="quiz-arena" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-xl space-y-6">
                 <div class="text-center space-y-2">
                     <span class="text-xs font-bold uppercase tracking-widest text-indigo-500">Válaszd ki a helyes jelentést</span>
@@ -438,14 +429,10 @@
                     <p id="quiz-hint" class="text-xs italic text-slate-500 dark:text-slate-400 hidden"></p>
                 </div>
 
-                <div id="quiz-options" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <!-- 4 dynamically generated buttons -->
-                </div>
-
+                <div id="quiz-options" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
                 <p id="quiz-feedback" class="text-center text-sm font-semibold min-h-[20px]"></p>
             </div>
 
-            <!-- Quiz Complete -->
             <div id="quiz-complete" class="hidden text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-8 sm:p-10 shadow-xl space-y-5">
                 <div class="w-20 h-20 mx-auto rounded-3xl bg-gradient-to-br from-emerald-400 to-teal-600 text-white flex items-center justify-center text-3xl shadow-lg shadow-emerald-500/25">
                     <i class="fa-solid fa-check-double"></i>
@@ -462,7 +449,6 @@
                 </div>
             </div>
 
-            <!-- Quiz Not Enough Cards -->
             <div id="quiz-empty" class="hidden text-center py-16 px-4 bg-white dark:bg-slate-900/50 border border-dashed border-slate-300 dark:border-slate-700 rounded-2xl">
                 <i class="fa-solid fa-circle-question text-4xl text-slate-400 mb-3"></i>
                 <h3 class="text-lg font-bold">Legalább 4 kártya kell a kvízhez</h3>
@@ -474,7 +460,6 @@
         </section>
     </main>
 
-    <!-- Footer -->
     <footer class="border-t border-slate-200 dark:border-slate-800/80 py-4 text-center text-xs text-slate-500 dark:text-slate-400">
         Fotó → Flashcard AI • Készült a Gemini API segítségével • Minden adat helyben, a böngésződben tárolódik.
     </footer>
@@ -554,20 +539,10 @@
         </div>
     </div>
 
-    <!-- ========================================== -->
-    <!-- APPLICATION JAVASCRIPT                     -->
-    <!-- ========================================== -->
+    <!-- APPLICATION JAVASCRIPT -->
     <script>
         const STORAGE_KEY = 'photo_to_flashcard_deck_v1';
         const API_KEY_STORAGE = 'photo_to_flashcard_gemini_key';
-
-        // Automatic fallback models so you never have to wait on high demand
-        const GEMINI_MODELS = [
-            'gemini-3.5-flash-lite',
-            'gemini-2.5-flash-lite',
-            'gemini-2.0-flash',
-            'gemini-1.5-flash'
-        ];
 
         let cards = [];
         let selectedImageBase64 = null;
@@ -838,11 +813,47 @@
             document.getElementById('error-box').classList.add('hidden');
         }
 
+        async function getAvailableModels(savedKey) {
+            try {
+                const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(savedKey)}`);
+                if (!res.ok) return [];
+                const data = await res.json();
+                if (!Array.isArray(data.models)) return [];
+
+                return data.models
+                    .filter(m =>
+                        Array.isArray(m.supportedGenerationMethods) &&
+                        m.supportedGenerationMethods.includes('generateContent') &&
+                        m.name &&
+                        m.name.includes('gemini') &&
+                        !m.name.includes('embedding') &&
+                        !m.name.includes('tts') &&
+                        !m.name.includes('imagen')
+                    )
+                    .map(m => m.name.replace('models/', ''))
+                    .sort((a, b) => {
+                        const aFlash = a.includes('flash') ? 0 : 1;
+                        const bFlash = b.includes('flash') ? 0 : 1;
+                        return aFlash - bFlash;
+                    });
+            } catch (e) {
+                console.error('ListModels hiba:', e);
+                return [];
+            }
+        }
+
         async function callGeminiWithFallback(savedKey, payload) {
             let lastError = null;
             const statusEl = document.getElementById('loading-status');
 
-            for (const model of GEMINI_MODELS) {
+            statusEl.textContent = 'Elérhető AI modellek lekérdezése...';
+            let models = await getAvailableModels(savedKey);
+
+            if (models.length === 0) {
+                models = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.5-flash-lite'];
+            }
+
+            for (const model of models) {
                 try {
                     statusEl.textContent = `Elemzés (${model})...`;
                     const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(savedKey)}`;
@@ -858,9 +869,9 @@
 
                     const errData = await response.json().catch(() => ({}));
                     const msg = errData?.error?.message || `HTTP ${response.status}`;
-                    lastError = new Error(msg);
-                    // On 503 / 429 / 404 immediately try the next fallback model
-                    if ([404, 429, 500, 503].includes(response.status)) {
+                    lastError = new Error(`[${model}] ${msg}`);
+
+                    if ([400, 404, 429, 500, 503].includes(response.status)) {
                         continue;
                     } else {
                         throw lastError;
@@ -869,7 +880,7 @@
                     lastError = err;
                 }
             }
-            throw lastError || new Error('Egyik AI modell sem érhető el jelenleg.');
+            throw lastError || new Error('Egyik elérhető AI modell sem tudta feldolgozni a kérést.');
         }
 
         async function generateFlashcardsFromImage() {
